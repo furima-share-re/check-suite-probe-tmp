@@ -1,6 +1,7 @@
 name: gate
 on:
   pull_request:
+    types: [opened, synchronize]
 permissions:
   checks: write
   actions: read
@@ -13,9 +14,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA=${{ github.event.pull_request.head.sha }}
-          R=$(gh api repos/${{ github.repository }}/check-runs -X POST -f name=gate -f head_sha=$SHA -f status=completed -f conclusion=failure -f "output[title]=f" -f "output[summary]=s" --jq '[.id,.check_suite.id]|@tsv')
           echo "OWN_SUITE=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq .check_suite_id)"
-          echo "POST failure: $R"
-          ID=$(echo "$R" | cut -f1)
-          sleep 25
-          echo "PATCH success: $(gh api repos/${{ github.repository }}/check-runs/$ID -X PATCH -f status=completed -f conclusion=success -f "output[title]=ok" -f "output[summary]=s" --jq '[.id,.check_suite.id,.conclusion]|@tsv')"
+          echo "POST: $(gh api repos/${{ github.repository }}/check-runs -X POST -f name=gate -f head_sha=$SHA -f status=completed -f conclusion=success -f "output[title]=ok" -f "output[summary]=s" --jq '[.id,.check_suite.id]|@tsv')"
