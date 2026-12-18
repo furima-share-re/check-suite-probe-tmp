@@ -1,0 +1,20 @@
+name: gate
+on:
+  pull_request:
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=${{ github.event.pull_request.head.sha }}
+          post() { gh api repos/${{ github.repository }}/check-runs -X POST -f name=gate -f head_sha=$SHA -f status=completed -f conclusion=$1 -f "output[title]=$1" -f "output[summary]=s" --jq '[.id,.check_suite.id,.conclusion]|@tsv'; }
+          echo "OWN_SUITE=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq .check_suite_id)"
+          echo "POST1 failure: $(post failure)"
+          sleep 25
+          echo "POST2 success: $(post success)"
