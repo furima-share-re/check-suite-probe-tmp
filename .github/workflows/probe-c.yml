@@ -1,0 +1,22 @@
+name: probe-c
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  checks: write
+  actions: read
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 45
+          SUITE=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }} --jq .check_suite_id)
+          echo "OWN_SUITE=$SUITE run=${{ github.run_id }} attempt=${{ github.run_attempt }}"
+          for n in 1 2; do
+            R=$(gh api repos/${{ github.repository }}/check-runs -X POST -f name=probe-c-$n -f head_sha=${{ github.sha }} -f status=completed -f conclusion=neutral -f 'output[title]=t' -f 'output[summary]=s' --jq '[.id,.check_suite.id]|@tsv')
+            echo "POSTED probe-c-$n id/suite=$R"
+          done
